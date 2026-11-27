@@ -56,3 +56,8 @@ An embedded energy monitoring and protection gateway built on **ESP32** that mea
 1. Open `ESP32_Firmware/EnergyDashboard.ino` in **Arduino IDE** with `Adafruit SSD1306`, `Adafruit GFX`, and `DHT sensor library` installed.
 2. Flash to an ESP32 DevKit.
 3. Connect to Wi-Fi SSID `SmartEnergy-5G` and visit `http://192.168.4.1` (or open `Dashboard/index.html` directly in a browser for offline UI evaluation).
+
+---
+
+## Development Note
+Hardware architecture, pin mapping (`ACS712`, voltage divider, `DHT22`, relay thresholds), validation test cases, and the sub-₹500 RP2040 redesign requirements were designed by **Sriram C.**; the ESP32 firmware and embedded web dashboard were built using **AI-assisted prototyping**.
