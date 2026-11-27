@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5G Smart Energy Management System | ESP32 Edge Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220%22%20width=%22100%22%20height=%22100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+</head>
+<body>
+  <!-- Offline / Disconnected Warning Banner -->
+  <div id="offline-banner" class="offline-banner hidden">
+    <div class="banner-content">
+      <span class="warning-icon">⚠️</span>
+      <span><strong>Connection Lost:</strong> Unable to reach ESP32 at <span id="target-ip">192.168.4.1</span>. Reconnecting...</span>
+    </div>
+  </div>
+
+  <div class="dashboard-container">
+    <!-- ========================================== -->
+    <!-- SECTION A: HEADER & SYSTEM STATUS          -->
+    <!-- ========================================== -->
+    <header class="section-card header-card">
+      <div class="header-main">
+        <div class="brand-group">
+          <div class="brand-logo">
+            <svg viewBox="0 0 24 24" class="logo-svg">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="project-title">5G-SMART ENERGY MANAGEMENT SYSTEM</h1>
+            <p class="project-subtitle">Autonomous Edge-IoT Energy Monitor, Analysis & Protection Gateway</p>
+          </div>
+        </div>
+
+        <div class="status-badges">
+          <!-- ESP32 Connection Indicator -->
+          <div class="status-badge" id="badge-connection">
+            <span class="status-dot connected"></span>
+            <div class="badge-text">
+              <span class="badge-label">ESP32 Core</span>
+              <span class="badge-value" id="val-connection">CONNECTED</span>
+            </div>
+          </div>
+
+          <!-- Wi-Fi Status Indicator -->
+          <div class="status-badge" id="badge-wifi">
+            <span class="badge-icon">📶</span>
+            <div class="badge-text">
+              <span class="badge-label">Network</span>
+              <span class="badge-value" id="val-wifi">AP: SmartEnergy-5G</span>
+            </div>
+          </div>
+
+          <!-- System Uptime -->
+          <div class="status-badge" id="badge-uptime">
+            <span class="badge-icon">⏱️</span>
+            <div class="badge-text">
+              <span class="badge-label">System Uptime</span>
+              <span class="badge-value" id="val-uptime">00:00:00</span>
+            </div>
+          </div>
+
+          <!-- Overall System Condition -->
+          <div class="status-badge condition-pill" id="badge-condition">
+            <div class="badge-text">
+              <span class="badge-label">System Condition</span>
+              <span class="badge-value" id="val-condition">NORMAL</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN GRID LAYOUT -->
+    <main class="dashboard-grid">
+
+      <!-- ========================================== -->
+      <!-- SECTION B: REAL-TIME MONITORING            -->
+      <!-- ========================================== -->
+      <section class="section-card section-realtime">
+        <div class="section-header">
+          <div class="title-with-icon">
+            <span class="section-icon">⚡</span>
+            <h2>Section B — Real-Time Electrical & Thermal Monitoring</h2>
+          </div>
+          <span class="live-pill"><span class="live-dot"></span> 1000ms Refresh</span>
+        </div>
+
+        <div class="cards-quad-grid">
+          <!-- Voltage Card -->
+          <div class="metric-card volt-card">
+            <div class="metric-header">
+              <span class="metric-name">Bus Voltage</span>
+              <span class="metric-badge">GPIO 35 &bull; 8.33x Divider</span>
+            </div>
+            <div class="metric-body">
+              <span class="metric-value" id="val-voltage">0.00</span>
+              <span class="metric-unit">V</span>
+            </div>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar-fill" id="bar-voltage" style="width: 25%;"></div>
+            </div>
+            <div class="metric-footer">
+              <span>Nominal: 0 - 25.0 V</span>
+              <span id="sub-voltage">GPIO 35 (ADC1_CH7)</span>
+            </div>
+          </div>
+
+          <!-- Current Card -->
+          <div class="metric-card current-card">
+            <div class="metric-header">
+              <span class="metric-name">Load Current</span>
+              <span class="metric-badge">GPIO 34 &bull; ACS712-05B</span>
+            </div>
+            <div class="metric-body">
+              <span class="metric-value" id="val-current">0.00</span>
+              <span class="metric-unit">A</span>
+            </div>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar-fill" id="bar-current" style="width: 20%;"></div>
+            </div>
+            <div class="metric-footer">
+              <span>185 mV/A &bull; 2x Divider</span>
+              <span id="sub-current">GPIO 34 (ADC1_CH6)</span>
+            </div>
+          </div>
+
+          <!-- Power Card -->
+          <div class="metric-card power-card">
+            <div class="metric-header">
+              <span class="metric-name">Instantaneous Power</span>
+              <span class="metric-badge">P = V × I</span>
+            </div>
+            <div class="metric-body">
+              <span class="metric-value" id="val-power">0.00</span>
+              <span class="metric-unit">W</span>
+            </div>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar-fill" id="bar-power" style="width: 28%;"></div>
+            </div>
+            <div class="metric-footer">
+              <span>Real-time calculated</span>
+              <span id="sub-power">P_inst</span>
+            </div>
+          </div>
+
+          <!-- Temperature Card -->
+          <div class="metric-card temp-card">
+            <div class="metric-header">
+              <span class="metric-name">Enclosure Temperature</span>
+              <span class="metric-badge">GPIO 4 &bull; DHT22</span>
+            </div>
+            <div class="metric-body">
+              <span class="metric-value" id="val-temperature">0.0</span>
+              <span class="metric-unit">°C</span>
+            </div>
+            <div class="metric-bar-wrap">
+              <div class="metric-bar-fill" id="bar-temperature" style="width: 35%;"></div>
+            </div>
+            <div class="metric-footer">
+              <span id="temp-status">Ambient Normal</span>
+              <span id="sub-temp">DHT22 Digital</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SECTION C: ENERGY ANALYSIS                 -->
+      <!-- ========================================== -->
+      <section class="section-card section-energy">
+        <div class="section-header">
+          <div class="title-with-icon">
+            <span class="section-icon">📊</span>
+            <h2>Section C — Energy Mathematical Analysis & Cost Modeling</h2>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btn-reset-energy" title="Reset Wh accumulation counter on ESP32">
+            🔄 Reset Wh Accumulator
+          </button>
+        </div>
+
+        <div class="energy-grid">
+          <!-- Accumulated Wh -->
+          <div class="analysis-box">
+            <div class="analysis-label">Accumulated Energy (Wh)</div>
+            <div class="analysis-value highlight-energy" id="val-energy-wh">0.000</div>
+            <div class="analysis-meta">
+              <code>E_Wh = Σ (P_i × Δt_i) / 3600</code>
+              <p class="meta-note">True elapsed-time Riemann sum integration</p>
+            </div>
+          </div>
+
+          <!-- Accumulated kWh -->
+          <div class="analysis-box">
+            <div class="analysis-label">Accumulated Energy (kWh)</div>
+            <div class="analysis-value highlight-energy" id="val-energy-kwh">0.0000</div>
+            <div class="analysis-meta">
+              <code>kWh = Wh ÷ 1000</code>
+              <p class="meta-note">Direct billing unit equivalent</p>
+            </div>
+          </div>
+
+          <!-- Daily Projected Energy (Estimate) -->
+          <div class="analysis-box projection-box">
+            <div class="projection-tag">24-Hour Projected Estimate</div>
+            <div class="analysis-label">Daily Projected Energy</div>
+            <div class="analysis-value highlight-proj" id="val-daily-proj">0.0000 <span class="unit-sm">kWh/day</span></div>
+            <div class="analysis-meta">
+              <code>E_day = (P_avg × 24h) ÷ 1000</code>
+              <p class="meta-note">Mathematical continuous run projection</p>
+            </div>
+          </div>
+
+          <!-- Cost Analysis & Tariff -->
+          <div class="analysis-box cost-box">
+            <div class="cost-header-row">
+              <span class="analysis-label">Cost Projection</span>
+              <div class="tariff-input-group">
+                <label for="input-tariff">Tariff:</label>
+                <div class="input-currency-wrap">
+                  <span class="currency-symbol">₹</span>
+                  <input type="number" id="input-tariff" value="8.00" min="0" step="0.5" class="tariff-input">
+                  <span class="currency-unit">/ kWh</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="cost-figures-grid">
+              <div class="cost-figure-item">
+                <span class="cost-figure-label">Estimated Daily Cost:</span>
+                <span class="cost-figure-val" id="val-daily-cost">₹0.00</span>
+                <span class="cost-calc-text">Daily kWh × Tariff</span>
+              </div>
+              <div class="cost-divider"></div>
+              <div class="cost-figure-item">
+                <span class="cost-figure-label">Estimated Monthly Cost:</span>
+                <span class="cost-figure-val" id="val-monthly-cost">₹0.00</span>
+                <span class="cost-calc-text">Daily Cost × 30 days</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SECTION D: LOAD ANALYSIS                   -->
+      <!-- ========================================== -->
+      <section class="section-card section-load">
+        <div class="section-header">
+          <div class="title-with-icon">
+            <span class="section-icon">⚙️</span>
+            <h2>Section D — Load Capacity & Utilization Analysis</h2>
+          </div>
+          <div class="max-power-badge">
+            <label for="input-max-power">Max Configured Power:</label>
+            <input type="number" id="input-max-power" value="20.0" min="1" step="1" class="small-input">
+            <span>W</span>
+            <button class="btn btn-primary btn-xs" id="btn-set-max-power">Apply</button>
+          </div>
+        </div>
+
+        <div class="load-grid">
+          <!-- Load Utilization Visualizer -->
+          <div class="load-util-card">
+            <div class="load-util-header">
+              <span class="load-util-title">Load Capacity Utilization</span>
+              <span class="load-math-pill">Utilization = (P_act ÷ P_max) × 100</span>
+            </div>
+
+            <div class="load-gauge-container">
+              <div class="load-percentage-display">
+                <span id="val-load-util">0.0</span><span class="pct-sign">%</span>
+              </div>
+              <div class="load-condition-badge" id="val-load-condition">OPTIMAL</div>
+            </div>
+
+            <div class="utilization-bar-container">
+              <div class="utilization-bar-track">
+                <div class="utilization-bar-progress" id="load-progress-bar" style="width: 0%;"></div>
+                <div class="threshold-marker" style="left: 50%;" title="50% Mid Load"></div>
+                <div class="threshold-marker" style="left: 85%;" title="85% High Load"></div>
+                <div class="threshold-marker trip-marker" style="left: 100%;" title="100% Trip Limit"></div>
+              </div>
+              <div class="utilization-scale-labels">
+                <span>0%</span>
+                <span>50%</span>
+                <span>85% (Warning)</span>
+                <span>100% (Trip)</span>
+              </div>
+            </div>
+
+            <p class="util-disclaimer">
+              ℹ️ <strong>Note on Load Utilization vs Efficiency:</strong> This ratio calculates current power relative to capacity limit (\( \frac{P_{actual}}{P_{max}} \times 100 \)), which is load stress factor, <em>not</em> thermodynamic efficiency (\( \frac{P_{out}}{P_{in}} \)).
+            </p>
+          </div>
+
+          <!-- Load State & Relay Overview -->
+          <div class="load-state-card">
+            <div class="load-state-row">
+              <span class="state-label">Actual Power Draw:</span>
+              <span class="state-val" id="load-actual-power">0.00 W</span>
+            </div>
+            <div class="load-state-row">
+              <span class="state-label">Max Configured Limit:</span>
+              <span class="state-val" id="load-configured-max">20.00 W</span>
+            </div>
+            <div class="load-state-row">
+              <span class="state-label">Relay Pin (GPIO 26):</span>
+              <span class="state-val relay-pill" id="relay-status-pill">RELAY OFF</span>
+            </div>
+            <div class="load-state-row">
+              <span class="state-label">Load Safety Margin:</span>
+              <span class="state-val" id="load-safety-margin">20.00 W remaining</span>
+            </div>
+            <div class="relay-circuit-anim">
+              <div class="circuit-wire"></div>
+              <div class="circuit-switch" id="circuit-switch-visual">
+                <div class="switch-arm"></div>
+              </div>
+              <div class="circuit-wire"></div>
+              <div class="circuit-load-icon" id="circuit-load-bulb">💡 LOAD</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SECTION E: GRAPHICAL ANALYSIS              -->
+      <!-- ========================================== -->
+      <section class="section-card section-graphs">
+        <div class="section-header">
+          <div class="title-with-icon">
+            <span class="section-icon">📈</span>
+            <h2>Section E — Real-Time Graphical Analysis</h2>
+          </div>
+          <div class="chart-controls">
+            <span class="control-label">Window:</span>
+            <button class="btn btn-chart-time active" data-samples="30">30s</button>
+            <button class="btn btn-chart-time" data-samples="60">1m</button>
+            <button class="btn btn-chart-time" data-samples="120">2m</button>
+            <button class="btn btn-secondary btn-xs" id="btn-clear-charts">Clear Charts</button>
+          </div>
+        </div>
+
+        <div class="charts-container">
+          <!-- Graph 1: Power vs Time -->
+          <div class="chart-box">
+            <div class="chart-header">
+              <div class="chart-title">
+                <span class="chart-dot power-dot"></span> Power vs. Time (Watts)
+              </div>
+              <span class="chart-legend" id="legend-power">P: 0.00 W</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="chart-power"></canvas>
+            </div>
+          </div>
+
+          <!-- Graph 2: Voltage & Current vs Time -->
+          <div class="chart-box">
+            <div class="chart-header">
+              <div class="chart-title">
+                <span class="chart-dot volt-dot"></span> Voltage (V) &nbsp;|&nbsp; 
+                <span class="chart-dot current-dot"></span> Current (A) vs. Time
+              </div>
+              <span class="chart-legend" id="legend-vi">V: 0.00V | I: 0.00A</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="chart-vi"></canvas>
+            </div>
+          </div>
+
+          <!-- Graph 3: Accumulated Energy vs Time -->
+          <div class="chart-box">
+            <div class="chart-header">
+              <div class="chart-title">
+                <span class="chart-dot energy-dot"></span> Accumulated Energy vs. Time (Wh)
+              </div>
+              <span class="chart-legend" id="legend-energy">Σ: 0.000 Wh</span>
+            </div>
+            <div class="canvas-wrapper">
+              <canvas id="chart-energy"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SECTION F: SYSTEM HEALTH & ALERTS          -->
+      <!-- ========================================== -->
+      <section class="section-card section-health">
+        <div class="section-header">
+          <div class="title-with-icon">
+            <span class="section-icon">🛡️</span>
+            <h2>Section F — System Health, Multi-Fault Interlocks & Event Log</h2>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="btn-export-csv">
+            📥 Export Readings to CSV
+          </button>
+        </div>
+
+        <div class="health-grid">
+          <!-- Health Conditions Status Matrix -->
+          <div class="health-matrix-card">
+            <div class="matrix-title">Hardware & Edge Protection Matrix</div>
+            <div class="matrix-list">
+              <!-- Condition 1: Normal (Green LED on GPIO 18) -->
+              <div class="matrix-item" id="cond-normal">
+                <div class="matrix-indicator dot-green"></div>
+                <div class="matrix-info">
+                  <span class="matrix-name">Normal Operation (Green LED &bull; GPIO 18)</span>
+                  <span class="matrix-desc">All parameters within baseline safety limits</span>
+                </div>
+                <span class="matrix-status-pill green">ACTIVE</span>
+              </div>
+
+              <!-- Condition 2: Temp Warning (Yellow LED on GPIO 19) -->
+              <div class="matrix-item" id="cond-temp-warn">
+                <div class="matrix-indicator dot-off"></div>
+                <div class="matrix-info">
+                  <span class="matrix-name">Temperature Warning (Yellow LED &bull; GPIO 19)</span>
+                  <span class="matrix-desc">Ambient Temperature &ge; 40.0°C</span>
+                </div>
+                <span class="matrix-status-pill gray">CLEAR</span>
+              </div>
+
+              <!-- Condition 3: Overcurrent (Red LED on GPIO 23) -->
+              <div class="matrix-item" id="cond-overcurrent">
+                <div class="matrix-indicator dot-off"></div>
+                <div class="matrix-info">
+                  <span class="matrix-name">Overcurrent Alert (Red LED &bull; GPIO 23)</span>
+                  <span class="matrix-desc">Load current exceeded safety ceiling (&ge; 4.0A)</span>
+                </div>
+                <span class="matrix-status-pill gray">CLEAR</span>
+              </div>
+
+              <!-- Condition 4: Overpower (Red LED on GPIO 23) -->
+              <div class="matrix-item" id="cond-overpower">
+                <div class="matrix-indicator dot-off"></div>
+                <div class="matrix-info">
+                  <span class="matrix-name">Overpower Alert (Red LED &bull; GPIO 23)</span>
+                  <span class="matrix-desc">Power draw exceeded limit (&ge; 20.0W)</span>
+                </div>
+                <span class="matrix-status-pill gray">CLEAR</span>
+              </div>
+
+              <!-- Condition 5: Temp Cutoff (Red LED on GPIO 23) -->
+              <div class="matrix-item" id="cond-temp-cutoff">
+                <div class="matrix-indicator dot-off"></div>
+                <div class="matrix-info">
+                  <span class="matrix-name">Temperature Cutoff Trip (Red LED &bull; GPIO 23)</span>
+                  <span class="matrix-desc">Critical thermal limit reached (&ge; 50.0°C)</span>
+                </div>
+                <span class="matrix-status-pill gray">CLEAR</span>
+              </div>
+
+              <!-- Condition 6: Sensor Failure -->
+              <div class="matrix-item" id="cond-sensor-fail">
+                <div class="matrix-indicator dot-off"></div>
+                <div class="matrix-info">
+                  <span class="matrix-name">Sensor Integrity (DHT22 & ACS712)</span>
+                  <span class="matrix-desc">Continuous bus checksum & signal sanity check</span>
+                </div>
+                <span class="matrix-status-pill green">HEALTHY</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Event History Table -->
+          <div class="event-history-card">
+            <div class="event-history-header">
+              <span class="matrix-title">System Event & Protection Audit Log</span>
+              <button class="btn btn-link btn-xs" id="btn-clear-events">Clear Log</button>
+            </div>
+            <div class="event-table-wrapper">
+              <table class="event-table" id="event-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Event Type</th>
+                    <th>Telemetry Details</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="event-table-body">
+                  <tr>
+                    <td>--:--:--</td>
+                    <td>System Boot</td>
+                    <td>Dashboard initialized, awaiting ESP32 telemetry stream</td>
+                    <td><span class="log-badge badge-info">INFO</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- SECTION G: CONTROL PANEL                   -->
+      <!-- ========================================== -->
+      <section class="section-card section-control">
+        <div class="section-header">
+          <div class="title-with-icon">
+            <span class="section-icon">🎛️</span>
+            <h2>Section G — Hardware Load Control & Edge Safety Configuration</h2>
+          </div>
+          <span class="hardware-sync-badge">Direct ESP32 REST API</span>
+        </div>
+
+        <div class="control-grid">
+          <!-- Physical Load Switch Section -->
+          <div class="relay-control-box">
+            <div class="control-box-title">Physical Load Relay Control (GPIO 26)</div>
+            <p class="control-box-desc">
+              Triggers the physical hardware relay on GPIO 26 via REST API. Autonomous edge interlocks will override manual commands if a trip condition is active.
+            </p>
+
+            <div class="relay-action-buttons">
+              <button class="btn btn-relay btn-load-on" id="btn-load-on">
+                <span class="btn-icon">⚡</span> TURN LOAD ON
+              </button>
+              <button class="btn btn-relay btn-load-off active-off" id="btn-load-off">
+                <span class="btn-icon">⭕</span> TURN LOAD OFF
+              </button>
+            </div>
+
+            <div class="relay-state-readout">
+              <span>Current Relay State:</span>
+              <strong id="ctrl-relay-state">DE-ENERGIZED (OFF)</strong>
+            </div>
+
+            <div class="protection-status-readout">
+              <span>Edge Protection Interlock:</span>
+              <span class="status-tag tag-healthy" id="ctrl-prot-status">ARMED &amp; HEALTHY</span>
+            </div>
+
+            <button class="btn btn-warning btn-sm" id="btn-reset-trip" style="display: none; margin-top: 12px; width: 100%;">
+              ⚠️ Reset Tripped Protection Interlock
+            </button>
+          </div>
+
+          <!-- Configuration & Thresholds Panel -->
+          <div class="safety-thresholds-box">
+            <div class="control-box-title">Autonomous Safety Trip Thresholds</div>
+            <p class="control-box-desc">
+              Parameters processed by the ESP32 edge microcontroller independent of browser connection.
+            </p>
+
+            <div class="threshold-inputs-grid">
+              <div class="form-group">
+                <label for="cfg-max-power">Max Power Cutoff (W):</label>
+                <input type="number" id="cfg-max-power" value="20.0" step="0.5" min="1" max="500">
+              </div>
+              <div class="form-group">
+                <label for="cfg-max-current">Max Current Cutoff (A):</label>
+                <input type="number" id="cfg-max-current" value="4.00" step="0.1" min="0.1" max="30">
+              </div>
+              <div class="form-group">
+                <label for="cfg-temp-warn">Temp Warning (°C):</label>
+                <input type="number" id="cfg-temp-warn" value="40.0" step="1" min="20" max="80">
+              </div>
+              <div class="form-group">
+                <label for="cfg-temp-trip">Temp Trip Cutoff (°C):</label>
+                <input type="number" id="cfg-temp-trip" value="50.0" step="1" min="25" max="90">
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-block" id="btn-save-thresholds">
+              💾 Save Thresholds to ESP32 Flash
+            </button>
+          </div>
+        </div>
+
+        <!-- Last Control Action Banner -->
+        <div class="last-action-banner">
+          <span class="last-action-label">Last Control Action:</span>
+          <span class="last-action-text" id="val-last-action">System initialized. Awaiting user or hardware trigger.</span>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="dashboard-footer">
+      <p>5G Smart Energy Management System &bull; ESP32 Hardware Pins: ACS: GPIO 34, Volt: GPIO 35, DHT: GPIO 4, Relay: GPIO 26, Button: GPIO 27 &bull; Local AP: <code>http://192.168.4.1</code></p>
+    </footer>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
